@@ -10,7 +10,7 @@ Designed so **manual QAs** can write clean, readable, English-like tests while *
 
 - **User-Facing & Semantic Locators:** Automatically resolves elements by `<label>`, `placeholder`, `title`, `aria-label`, button/link `role`, or visible text.
 - **Unique Attribute Fallback:** Matches `id`, `name`, `data-element-ref`, `data-testid`, `data-test`, `data-cy`, `data-qa`, plus custom `data-*` attributes (all case-insensitive).
-- **Multi-File YAML / JSON Locator Registry:** Auto-loads `*locator*.yml`, `*locator*.yaml`, and `*locator*.json` files with 3-level namespacing (`Locator`, `Group.Locator`, and `filename.Group.Locator`) plus optional strict collision checking.
+* **Multi-File YAML / JSON Locator Registry (`locators/`):** Auto-discovers `*locator*.yml`, `*locator*.yaml`, and `*locator*.json` files inside your project's `locators/` directory with 3-level namespacing (`Locator`, `Group.Locator`, `filename.Group.Locator`) and distinct `[UI REGISTRY CONFLICT]` vs. `[UI REGISTRY DUPLICATE]` warnings.
 - **Smart Spatial Scoping (`near=`):** Disambiguates duplicate labels or buttons by walking up to the Lowest Common Ancestor shared with any `near` anchor.
 - **Ordinal Selection (`index=`):** Target specific occurrences when identical elements appear in a list.
 - **Iframe & Multi-Tab Context Managers:** Clean `with ui.frame(...)` and `with ui.new_tab(...)` blocks powered by the same unified resolver.
@@ -68,7 +68,7 @@ pytest --headed --slowmo 300
 Every action and assertion routes through a single unified resolver in this exact order:
 
 1. **Project Locator Registry (`*locator*.yml` / `.json`):** Case-insensitive lookup for friendly names (supports `Locator`, `Group.Locator`, and `filename.Group.Locator` namespaces).
-2. **Explicit CSS / XPath Selectors:** Any identifier prefixed with `#`, `.`, `/`, or `[`.
+2. **Explicit CSS / XPath Selectors:** Any identifier prefixed with `#`, `.`, `/`, `[` or `(`.
 3. **User-Facing & Accessibility Locators:** `get_by_label()`, `get_by_placeholder()`, `get_by_title()`, `get_by_test_id()`, `get_by_role("button")`, `get_by_role("link")`, and `get_by_text()`.
 4. **Case-Insensitive HTML & `data-*` Attributes:** Matches `[id="..." i]`, `[name="..." i]`, `[data-element-ref="..." i]`, `[data-testid="..." i]`, `[data-test="..." i]`, `[data-cy="..." i]`, `[data-qa="..." i]`, plus any custom attributes configured via YAML, CLI, or `pyproject.toml`.
 
@@ -77,7 +77,7 @@ Every action and assertion routes through a single unified resolver in this exac
 ## Handling Unlabeled Elements, Duplicates & Scopes
 
 ### 1. Multi-File `*locator*.yml` / `.json` Registry
-Any `.yml`, `.yaml`, or `.json` file in your project containing `locator` in its filename (e.g., `app_locators.yml`, `checkout_locator.json`) is **auto-discovered and loaded** before every test:
+Any `.yml`, `.yaml`, or `.json` file in your project `locators/` folder containing `locator` in its filename (e.g., `locators/app_locators.yml`, `locators/checkout_locator.json`) is **auto-discovered and loaded** before every test:
 
 ```yaml
 # app_locators.yml
@@ -93,6 +93,16 @@ locators:
     Profile Avatar: "header img.user-avatar"
   Checkout:
     Payment Frame: "iframe[name^='__privateStripeFrame']"
+    Submit Button: "button#pay-now"
+```
+
+Use them in your tests via short name, group namespace, or file namespace:
+
+```python
+def test_checkout(ui):
+    ui.open("https://your-app.com/checkout")
+    ui.click("Profile Avatar")
+    ui.click("Checkout.Submit Button")
 ```
 
 #### Duplicate & Conflict Diagnostics
