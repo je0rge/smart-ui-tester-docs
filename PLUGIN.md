@@ -1,91 +1,56 @@
-# Pytest Plugin Documentation (`smart_ui_tester.plugin`)
+# Pytest Plugin & Configuration Guide (`smart_ui_tester.plugin`)
 
-The `smart_ui_tester` Pytest plugin automatically hooks into Pytest via the `pytest11` entry point. Once the package is installed, **no `conftest.py` or manual imports are required**—the `ui` fixture, CLI flags, live step logging, and failure artifact capture work out of the box.
-
----
-
-## 1. How the Plugin Auto-Loads
-
-In `pyproject.toml`, the plugin is registered under the `pytest11` entry point:
-
-```toml
-[project.entry-points.pytest11]
-smart_ui_tester = "smart_ui_tester.plugin"
-```
-
-Whenever `pytest` starts, it automatically loads `src/smart_ui_tester/plugin.py` and exposes:
-- The `ui` function-scoped fixture
-- Custom CLI flags and `pyproject.toml` (`ini`) configuration options
-- Session-level browser viewport configuration
-- Real-time `[UI]` console step logging
-- Automatic full-page screenshots and Playwright trace archives (`.zip`) on test failure
+`smart-ui-tester` registers itself automatically as a Pytest plugin via the `pytest11` entry point. Installing the package immediately enables the `ui` fixture, CLI options, live step logging, and failure artifact collection across any repository.
 
 ---
 
-## 2. Provided Fixtures
+## 1. Provided Fixtures
 
 ### `ui` (Function-Scoped)
-Injects an initialized `UIActions` instance bound to Playwright's `page` fixture.
-
-```python
-def test_example(ui):
-    ui.open("https://example.com")
-    ui.click("More information")
-```
-
-**What `ui` automatically performs on setup and teardown:**
-1. **Timeouts:** Applies `--ui-timeout` (default `10000` ms) to default action and navigation timeouts.
-2. **Custom Attributes:** Merges `DEFAULT_ID_ATTRIBUTES` with any attributes configured via `ui_attributes` (`pyproject.toml`) or `--ui-attributes` (CLI).
-3. **Highlighting:** Enables visual element outlining (`True` by default unless `--no-ui-highlight` or `ui_highlight = false` is set).
-4. **Auto-Discovery of Locator Files:** Loads the path passed to `--ui-registry`, or automatically scans the project directory for any `.yml`, `.yaml`, or `.json` file containing `locator` in its filename (e.g., `locators.yml`, `login_locators.yaml`, `checkout_locator.json`).
-5. **Tracing & Failure Capture:** Starts Playwright tracing (`screenshots=True, snapshots=True, sources=True`) before the test. If setup or test execution fails, it saves:
-   - `test-results/<test_name>.png` (full-page screenshot of the active tab)
-   - `test-results/<test_name>_trace.zip` (Playwright Trace Viewer archive)
-   - Automatically attaches the screenshot to `pytest-html` reports if `pytest-html` is installed.
+Injects an initialized `UIActions` instance bound to Playwright's `page` fixture:
+- Applies `--ui-timeout` to Playwright action and navigation defaults.
+- Auto-discovers and loads all `*locator*.yml`, `*locator*.yaml`, and `*locator*.json` files (or `--ui-registry` paths), merging custom `attributes:`, `popups:`, and 3-level namespaced `locators:`.
+- Starts Playwright tracing (`screenshots=True`, `snapshots=True`, `sources=True`) before each test.
+- On test failure (`setup` or `call` phase), captures a full-page screenshot (`test-results/<test_name>.png`) and saves the trace archive (`test-results/<test_name>_trace.zip`).
+- Discards trace data on passing tests to save disk space.
 
 ### `browser_context_args` (Session-Scoped)
-Extends `pytest-playwright`'s `browser_context_args` fixture to apply the `--viewport` dimensions (`WIDTHxHEIGHT`) across all browser contexts.
+Configures the browser viewport size from `--viewport` (`WIDTHxHEIGHT`, default `1280x720`) across all tests in the session.
 
 ---
 
-## 3. CLI Flags & Configuration Options
+## 2. CLI Options, INI Settings & Environment Variables
 
-You can pass these options on the command line or configure them permanently in `pyproject.toml` / `pytest.ini`.
-
-| CLI Flag | `pyproject.toml` (`ini`) | Environment Variable | Default | Description |
+| CLI Flag | `pyproject.toml` INI | Env Variable | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `--ui-timeout <ms>` | `addopts = "--ui-timeout=15000"` | `UI_TIMEOUT` | `10000` | Default timeout in milliseconds for actions and assertions. |
-| `--viewport <WxH>` | `addopts = "--viewport=1920x1080"` | `UI_VIEWPORT` | `1280x720` | Browser viewport resolution (e.g., `1920x1080`, `390x844`). |
-| `--ui-registry <paths>` | `addopts = "--ui-registry=locators/"` | `UI_REGISTRY` | Auto-scan `*locator*` | File path, directory, glob, or comma-separated list of `*locator*.yml`/`.json` files. |
-| `--ui-attributes <list>` | `ui_attributes = ["data-e2e"]` | `UI_ATTRIBUTES` | `[]` (merged with defaults) | Extra HTML or `data-*` attributes matched by `_resolve()`. |
-| `--no-ui-highlight` | `ui_highlight = false` | `UI_HIGHLIGHT=false` | Highlight enabled (`True`) | Disables the temporary red/gold visual outline on accessed elements. |
-
-### Built-in `pytest-playwright` Flags Supported Alongside Plugin Options
-
-| Flag | Example | Description |
-| :--- | :--- | :--- |
-| `--headed` | `pytest --headed` | Runs tests in a visible browser window instead of headless mode. |
-| `--browser <name>` | `pytest --browser firefox` | Selects browser engine (`chromium`, `firefox`, or `webkit`). |
-| `--slowmo <ms>` | `pytest --headed --slowmo 500` | Pauses `<ms>` milliseconds between Playwright actions for visual debugging. |
+| `--ui-timeout` | — | `UI_TIMEOUT` | `10000` | Default timeout (ms) for actions and assertions |
+| `--viewport` | — | `UI_VIEWPORT` | `1280x720` | Viewport dimensions formatted as `WIDTHxHEIGHT` |
+| `--ui-registry` | — | `UI_REGISTRY` | Auto-discovery | File, folder, glob, or comma-separated paths to `*locator*.yml`/`.json` |
+| `--ui-attributes` | `ui_attributes` | `UI_ATTRIBUTES` | `[]` | Extra HTML/`data-*` attributes appended to defaults |
+| `--no-ui-highlight` | `ui_highlight` | `UI_HIGHLIGHT` | `True` (enabled) | Disables floating red/gold highlight overlays |
+| — | `ui_strict_registry` | — | `False` | Fails immediately if two files define conflicting selectors for the same key |
+| `--ui-docs` | — | — | `None` | Prints bundled docs (`all`, `plugin`, or `actions`) and exits |
+| `--headed` | `addopts` | — | Headless | Built-in `pytest-playwright` flag to show browser UI |
+| `--browser` | `addopts` | — | `chromium` | Built-in `pytest-playwright` flag (`chromium`, `firefox`, `webkit`) |
+| `--slowmo` | `addopts` | — | `0` | Built-in `pytest-playwright` delay (ms) between actions |
 
 ---
 
-## 4. Recommended `pyproject.toml` Configuration
-
-Teams using your package can configure defaults in their project's `pyproject.toml`:
+## 3. Recommended `pyproject.toml` Setup for Test Projects
 
 ```toml
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--browser chromium --headed --slowmo 300 --viewport=1920x1080 --ui-timeout=10000"
+addopts = "--browser chromium --headed --slowmo 300 --viewport=1920x1080 --ui-timeout=15000"
 ui_highlight = true
+ui_strict_registry = false
 ui_attributes = [
     "data-automation-id",
     "data-e2e",
 ]
 ```
 
-To run in **headless CI/CD mode** without modifying `pyproject.toml`:
+### Overriding for Fast Headless CI/CD
 
 ```bash
 pytest -o addopts="--browser chromium --viewport=1920x1080 --ui-timeout=10000" --no-ui-highlight
@@ -93,9 +58,18 @@ pytest -o addopts="--browser chromium --viewport=1920x1080 --ui-timeout=10000" -
 
 ---
 
-## 5. Viewing Failure Artifacts
+## 4. Multi-File Registry Discovery & Strict Collision Mode
 
-When any test fails, open `test-results/` to inspect the screenshot or launch Playwright's interactive timeline viewer:
+When `--ui-registry` is not explicitly passed, the plugin recursively scans the project (ignoring `.venv`, `venv`, `.git`, `node_modules`, `dist`, `build`, and `__pycache__`) for any `.yml`, `.yaml`, or `.json` file whose stem contains `locator` (case-insensitive).
+
+- **Default (`ui_strict_registry = false`):** Logs a `[UI REGISTRY]` warning identifying both conflicting filenames when a short or group key is overridden, while preserving unique `filename.Group.Locator` keys.
+- **Strict (`ui_strict_registry = true`):** Raises a `ValueError` immediately at test setup if two files define different selectors for the same key.
+
+---
+
+## 5. Inspecting Failure Artifacts
+
+When any test fails, open the saved Playwright trace file to inspect DOM snapshots, network requests, console logs, and screenshots step-by-step:
 
 ```bash
 playwright show-trace test-results/<test_name>_trace.zip
