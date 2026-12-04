@@ -1,4 +1,4 @@
-# Smart UI Tester — `UIActions` API Reference (`UI_ACTIONS.md`)
+# Smart UI Tester — `UIActions` Reference (`UI_ACTIONS.md`)
 
 `UIActions` is the core keyword wrapper injected via the `ui` fixture. Every action and assertion routes through a single unified `_resolve()` engine with automatic waiting, visual floating highlight overlays, step logging, and clear timeout diagnostics.
 
@@ -9,7 +9,7 @@
 When you pass an `identifier` string to any method, `_resolve()` evaluates candidates in this order:
 
 1. **Project Registry (`*locator*.yml` / `.json` / `ui.register()`):** Case-insensitive lookup across short names (`"Submit"`), group names (`"Login.Submit"`), and file-scoped names (`"login_locators.Login.Submit"`).
-2. **Explicit CSS / XPath Selectors:** Used directly if `identifier` starts with `#`, `.`, `/`, `[`, or `iframe` (when targeting frames).
+2. **Explicit CSS / XPath Selectors:** Used directly if `identifier` starts with `#`, `.`, `/`, `[`, `(`, or `iframe` (when targeting frames).
 3. **User-Facing & Accessibility Attributes (Case-Insensitive):**
    * `<label>` (`get_by_label`)
    * `placeholder` (`get_by_placeholder`)
@@ -31,7 +31,7 @@ Most action and assertion methods accept these optional parameters:
 
 ## 2. `*locator*.yml` / `.json` Schema & Duplicate Handling
 
-Any `.yml`, `.yaml`, or `.json` file with `locator` in its filename supports custom attributes, auto-dismissing popups, and grouped locators:
+Any `.yml`, `.yaml`, or `.json` file in your project `locators/` folder containing `locator` in its filename supports custom attributes, auto-dismissing popups, and grouped locators:
 
 ```yaml
 # app_locators.yml
