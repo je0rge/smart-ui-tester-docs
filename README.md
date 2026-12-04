@@ -1,6 +1,10 @@
-# smart-ui-tester
+# Smart UI Tester (`smart-ui-tester`)
 
-A smart, label- and text-first UI test automation framework built on top of **Playwright** and **Pytest**. Designed so both **developers/SDETs** and **manual QAs** can write clean, readable, self-healing tests without fragile CSS selectors or XPaths.
+A smart hybrid **Playwright + Pytest** UI automation framework that locates web elements primarily by their **visible label, placeholder, accessible role, or text**, while seamlessly falling back to **unique HTML/`data-*` attributes**, **tag-agnostic `near` spatial scoping**, and **auto-discovered `*locator*.yml`/`.json` registries** for unlabeled elements.
+
+Designed so **manual QAs** can write clean, readable, English-like tests while **developers/SDETs** retain full Playwright and Python power.
+
+---
 
 ## Key Features
 
@@ -14,12 +18,16 @@ A smart, label- and text-first UI test automation framework built on top of **Pl
 - **Auto-Dismissing Popups:** Background handlers clear cookie banners and unexpected modals automatically.
 - **Zero-Boilerplate Pytest Plugin:** Auto-registers the `ui` fixture, live `[UI]` console logs, and automatic failure screenshots & Playwright `.zip` traces.
 
+---
+
 ## Documentation
 
 * **[Plugin & Configuration Guide (`PLUGIN.md`)](https://github.com/je0rge/smart-ui-tester-docs/blob/main/PLUGIN.md)** — CLI flags, `pyproject.toml` defaults, timeouts, viewports, and failure artifacts.
 * **[UI Actions Reference (`UI_ACTIONS.md`)](https://github.com/je0rge/smart-ui-tester-docs/blob/main/UI_ACTIONS.md)** — Complete method list, `_resolve()` fallback order, `*locator*.yml` schema, iframes, and multi-tab helpers.
 
 > **Offline Docs:** After installing via `pip install smart-ui-tester`, you can also read both guides directly in your terminal using `pytest --ui-docs`.
+
+---
 
 ## Installation
 
@@ -28,14 +36,18 @@ pip install smart-ui-tester
 playwright install chromium
 ```
 
-## Quick Start
+---
 
-Create a test file (e.g., `tests/test_login.py`). No imports or `conftest.py` required:
+## Quick Start (Zero Boilerplate)
+
+Once installed, Pytest automatically registers the `ui` fixture—no `conftest.py` or imports required:
 
 ```python
-def test_user_login(ui):
-    ui.open("https://your-app.com")
+# tests/test_login.py
+def test_user_can_login(ui):
+    ui.open("https://your-app.com/login")
 
+    # Locate by visible label, placeholder, or text
     ui.fill("Email Address", "qa_tester@example.com")
     ui.fill("Password", "SuperSecret123")
     ui.click("Sign In")
@@ -43,17 +55,32 @@ def test_user_login(ui):
     ui.verify_visible("Welcome to your Dashboard")
 ```
 
-Run your tests:
+Run with a visible browser window and slow-motion debugging:
 
 ```bash
-pytest --headed
+pytest --headed --slowmo 300
 ```
 
-## Multi-File Locator Registry (`*locator*.yml` / `.json`)
+---
 
-Any `.yml`, `.yaml`, or `.json` file containing `locator` in its filename (e.g., `login_locators.yml`, `checkout_locator.json`) is auto-discovered and loaded:
+## How Element Resolution Works (`_resolve`)
+
+Every action and assertion routes through a single unified resolver in this exact order:
+
+1. **Project Locator Registry (`*locator*.yml` / `.json`):** Case-insensitive lookup for friendly names (supports `Locator`, `Group.Locator`, and `filename.Group.Locator` namespaces).
+2. **Explicit CSS / XPath Selectors:** Any identifier prefixed with `#`, `.`, `/`, or `[`.
+3. **User-Facing & Accessibility Locators:** `get_by_label()`, `get_by_placeholder()`, `get_by_title()`, `get_by_test_id()`, `get_by_role("button")`, `get_by_role("link")`, and `get_by_text()`.
+4. **Case-Insensitive HTML & `data-*` Attributes:** Matches `[id="..." i]`, `[name="..." i]`, `[data-element-ref="..." i]`, `[data-testid="..." i]`, `[data-test="..." i]`, `[data-cy="..." i]`, `[data-qa="..." i]`, plus any custom attributes configured via YAML, CLI, or `pyproject.toml`.
+
+---
+
+## Handling Unlabeled Elements, Duplicates & Scopes
+
+### 1. Multi-File `*locator*.yml` / `.json` Registry
+Any `.yml`, `.yaml`, or `.json` file in your project containing `locator` in its filename (e.g., `app_locators.yml`, `checkout_locator.json`) is **auto-discovered and loaded** before every test:
 
 ```yaml
+# app_locators.yml
 attributes:
   - data-automation-id
   - data-e2e
@@ -62,34 +89,54 @@ popups:
   "We value your privacy": "Accept All"
 
 locators:
-  Login:
-    Submit Button: "button#login-submit"
+  Header:
     Profile Avatar: "header img.user-avatar"
+  Checkout:
+    Payment Frame: "iframe[name^='__privateStripeFrame']"
 ```
 
-Use short names, group namespaces, or file-prefixed namespaces in tests:
+#### Duplicate & Conflict Diagnostics
+* **`[UI REGISTRY CONFLICT]`:** Logged when two files define the same locator name with **different** selectors.
+* **`[UI REGISTRY DUPLICATE]`:** Logged when two files define the same locator name with the **exact same** selector.
+* Enable **Strict Mode** (`--ui-strict-registry`, `UI_STRICT_REGISTRY=true`, or `ui_strict_registry = true` in `pyproject.toml`) to fail fast with a `ValueError` on any conflict or redundant duplicate.
 
+### 2. Disambiguating Duplicate Elements (`near=` and `index=`)
 ```python
-ui.click("Profile Avatar")
-ui.click("Login.Submit Button")
-ui.click("login_locators.Login.Submit Button")
+# Tag-agnostic Lowest Common Ancestor scoping (works with any identifier type)
+ui.click("Edit", near="Billing Address")
+ui.fill("Quantity", "2", near="product-card-101")
+
+# Ordinal indexing (0-based)
+ui.click("Add to Cart", index=2)
 ```
 
-## CLI & Configuration Options
+### 3. Iframes & Multi-Tab Context Managers
+```python
+with ui.frame("Payment Frame"):
+    ui.fill("Card Number", "4242424242424242")
 
-```bash
-pytest --headed --slowmo=400 --viewport=1920x1080 --ui-timeout=15000
+with ui.new_tab("Terms & Conditions"):
+    ui.verify_visible("User Agreement")
 ```
 
-| Flag | INI Option | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `--ui-timeout` | — | `10000` | Default timeout in milliseconds |
-| `--viewport` | — | `1280x720` | Browser viewport (`WIDTHxHEIGHT`) |
-| `--ui-registry` | — | Auto-scan | Comma-separated files, folders, or globs |
-| `--ui-attributes` | `ui_attributes` | Built-in list | Extra HTML/`data-*` attributes to match |
-| `--no-ui-highlight` | `ui_highlight` | Enabled (`True`) | Disable floating element highlight |
-| — | `ui_strict_registry` | `false` | Raise error if duplicate locator keys conflict |
-| `--ui-docs` | — | — | Print bundled `PLUGIN.md` and `UI_ACTIONS.md` docs |
+---
+
+## CLI Flags, INI Options & Environment Variables
+
+| CLI Flag | `pyproject.toml` INI | Env Variable | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `--ui-timeout` | — | `UI_TIMEOUT` | `10000` | Default action & assertion timeout (ms). |
+| `--viewport` | — | `UI_VIEWPORT` | `1280x720` | Browser viewport size (`WIDTHxHEIGHT`). |
+| `--ui-registry` | — | `UI_REGISTRY` | Auto-discover | Path, folder, or glob for `*locator*` files. |
+| `--ui-attributes` | `ui_attributes` | `UI_ATTRIBUTES` | Built-in list | Extra HTML/`data-*` attributes to match. |
+| `--ui-strict-registry` | `ui_strict_registry` | `UI_STRICT_REGISTRY` | `false` | Raise `ValueError` on duplicate/conflicting locators. |
+| `--no-ui-highlight` | `ui_highlight` | `UI_HIGHLIGHT` | Highlight ON | Disable floating red/gold highlight overlays. |
+| `--ui-docs` | — | — | `None` | Print bundled docs (`all`, `plugin`, `actions`). |
+| `--headed` | `addopts` | — | Headless | Run browser in visible headed mode. |
+| `--browser` | `addopts` | — | `chromium` | Target browser (`chromium`, `firefox`, `webkit`). |
+| `--slowmo` | `addopts` | — | `0` | Delay in ms between Playwright actions. |
+
+---
 
 ## Offline Documentation
 
