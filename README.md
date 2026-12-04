@@ -4,8 +4,8 @@ A label-, text-, and attribute-driven UI test automation framework built on top 
 
 ## Documentation
 
-* **[Plugin & Configuration Guide (`PLUGIN.md`)](https://github.com/je0rge/smart-ui-tester/tree/main/src/smart_ui_tester/docs/PLUGIN.md)** — CLI flags, `pyproject.toml` defaults, timeouts, viewports, and failure artifacts.
-* **[UI Actions Reference (`UI_ACTIONS.md`)](https://github.com/je0rge/smart-ui-tester/tree/main/src/smart_ui_tester/docs/UI_ACTIONS.md)** — Complete method list, `_resolve()` fallback order, `*locator*.yml` schema, iframes, and multi-tab helpers.
+* **[Plugin & Configuration Guide (`PLUGIN.md`)](https://github.com/je0rge/smart-ui-tester-docs/blob/main/PLUGIN.md)** — CLI flags, `pyproject.toml` defaults, timeouts, viewports, and failure artifacts.
+* **[UI Actions Reference (`UI_ACTIONS.md`)](https://github.com/je0rge/smart-ui-tester-docs/blob/main/UI_ACTIONS.md)** — Complete method list, `_resolve()` fallback order, `*locator*.yml` schema, iframes, and multi-tab helpers.
 
 > **Offline Docs:** After installing via `pip install smart-ui-tester`, you can also read both guides directly in your terminal using `pytest --ui-docs`.
 
