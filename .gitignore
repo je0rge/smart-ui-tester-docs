@@ -1,0 +1,23 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Build & PyPI distribution artifacts
+dist/
+build/
+*.egg-info/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Test failure screenshots & traces
+test-results/
+test-artifacts/
+
+# OS & IDE files
+.DS_Store
+.vscode/
+.idea/
