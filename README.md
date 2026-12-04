@@ -10,7 +10,7 @@ Designed so **manual QAs** can write clean, readable, English-like tests while *
 
 - **User-Facing & Semantic Locators:** Automatically resolves elements by `<label>`, `placeholder`, `title`, `aria-label`, button/link `role`, or visible text.
 - **Unique Attribute Fallback:** Matches `id`, `name`, `data-element-ref`, `data-testid`, `data-test`, `data-cy`, `data-qa`, plus custom `data-*` attributes (all case-insensitive).
-* **Multi-File YAML / JSON Locator Registry (`locators/`):** Auto-discovers `*locator*.yml`, `*locator*.yaml`, and `*locator*.json` files inside your project's `locators/` directory with 3-level namespacing (`Locator`, `Group.Locator`, `filename.Group.Locator`) and distinct `[UI REGISTRY CONFLICT]` vs. `[UI REGISTRY DUPLICATE]` warnings.
+- **Multi-File YAML / JSON Locator Registry (`locators/`):** Auto-discovers `*locator*.yml`, `*locator*.yaml`, and `*locator*.json` files inside your project's `locators/` directory with 3-level namespacing (`Locator`, `Group.Locator`, `filename.Group.Locator`) and distinct `[UI REGISTRY CONFLICT]` vs. `[UI REGISTRY DUPLICATE]` warnings.
 - **Smart Spatial Scoping (`near=`):** Disambiguates duplicate labels or buttons by walking up to the Lowest Common Ancestor shared with any `near` anchor.
 - **Ordinal Selection (`index=`):** Target specific occurrences when identical elements appear in a list.
 - **Iframe & Multi-Tab Context Managers:** Clean `with ui.frame(...)` and `with ui.new_tab(...)` blocks powered by the same unified resolver.
