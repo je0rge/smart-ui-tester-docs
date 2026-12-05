@@ -69,6 +69,13 @@ If two files define the same key, `UIActions` logs one of two distinct warnings 
 * **`[UI REGISTRY CONFLICT]`** — Same locator name, **different** CSS/XPath selector.
 * **`[UI REGISTRY DUPLICATE]`** — Same locator name, **identical** CSS/XPath selector (redundant definition).
 
+### Self-Healing Registry Recovery
+When a registered selector no longer matches any element on the page (`count() == 0`) and `auto_heal=True`:
+1. `_build_candidates()` strips any `filename.Group.` prefix and resolves the element semantically using its friendly name.
+2. It computes a fresh smart selector via `get_selector()`, updates `ui.registry` in memory, and logs:
+   `[UI HEALED] Locator 'Login.Sign In' broke ('#old-btn'). Recovered using 'Sign In' -> 'button:has-text("Sign In")'.`
+3. If `auto_heal_save=True` (via `--ui-heal-save` or `ui_auto_heal_save = true`), it updates the selector directly inside the source `.yml`/`.yaml`/`.json` file and logs `[UI HEALED SAVED]`.
+
 ---
 
 ## 3. Navigation & Page Control
@@ -226,6 +233,8 @@ All getters log their execution through `[UI]` step logging and support `near=`,
 | `ui.strict_registry` | Boolean flag (`False` by default) controlling whether duplicate locator names raise a `ValueError`. |
 | `ui.page` | Direct access to the underlying Playwright `Page` object for advanced network/API interception. |
 | `ui.registry_metadata` | Dictionary mapping loaded filenames (e.g., `"login_locators.yml"`) to their `metadata` block (`{"url": ..., "title": ..., "crawled_at": ...}`). |
+| `ui.auto_heal` | Boolean flag (`True` by default) enabling automatic self-healing fallback for broken registry selectors. |
+| `ui.auto_heal_save` | Boolean flag (`False` by default) enabling automatic write-back of healed selectors to disk. |
 
 ---
 

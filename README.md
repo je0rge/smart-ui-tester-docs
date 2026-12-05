@@ -74,6 +74,23 @@ Every action and assertion routes through a single unified resolver in this exac
 
 ---
 
+## Self-Healing Locators
+
+When a CSS/XPath selector stored in `locators/*locator*.yml` breaks after a UI refactor, `smart-ui-tester` automatically falls back to resolving the element by its friendly locator name (label, text, or `data-*` attribute), computes a fresh resilient selector from the live DOM, and logs a `[UI HEALED]` warning:
+
+```bash
+# Default (enabled in memory for CI/CD safety): keeps tests green and logs [UI HEALED] warnings
+pytest
+
+# Local development: automatically overwrite broken selectors in locators/*.yml with healed ones
+pytest --ui-heal-save
+
+# Disable self-healing completely
+pytest --no-ui-heal
+```
+
+---
+
 ## Handling Unlabeled Elements, Duplicates & Scopes
 
 ### 1. Multi-File `*locator*.yml` / `.json` Registry
@@ -145,6 +162,8 @@ with ui.new_tab("Terms & Conditions"):
 | `--headed` | `addopts` | — | Headless | Run browser in visible headed mode. |
 | `--browser` | `addopts` | — | `chromium` | Target browser (`chromium`, `firefox`, `webkit`). |
 | `--slowmo` | `addopts` | — | `0` | Delay in ms between Playwright actions. |
+| `--no-ui-heal` | `ui_auto_heal` (`true`) | `UI_AUTO_HEAL` | Disable automatic self-healing fallback when a registry selector breaks |
+| `--ui-heal-save` | `ui_auto_heal_save` (`false`) | `UI_AUTO_HEAL_SAVE` | Persist healed selectors back into their source `*locator*.yml`/`.json` file |
 
 ---
 
